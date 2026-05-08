@@ -1,0 +1,30 @@
+name: Auto Deploy to Server
+
+on:
+  push:
+    branches: [ main ]        # 只有 main 分支推送才触发
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      # 1. 检出代码
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # 2. 设置 SSH 密钥
+      - name: Setup SSH
+        uses: webfactory/ssh-agent@v0.8.0
+        with:
+          ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+
+      # 3. 部署到服务器（替换 YOUR_SERVER_IP 和路径）
+      - name: Deploy via SSH
+        run: |
+          ssh -o StrictHostKeyChecking=no deployer@8.137.117.15 << 'EOF'
+            cd /opt/astron-agent
+            git pull origin main
+            docker-compose down
+            docker-compose up -d --build  # 如果你改了 Dockerfile 就加 --build
+            echo "✅ 部署成功！"
+          EOF
